@@ -1,17 +1,48 @@
 {
-  "name": "scoutcode-magpie",
+  "name": "opencode-scoutcode-auth",
   "version": "1.0.0",
-  "description": "OpenAI-compatible reverse proxy for ScoutCode's free desktop models (guest tier), with quota-aware egress rotation.",
+  "description": "ScoutCode 免费桌面模型的 magpie / OpenCode provider 插件：免账号 guest 通道，多账号即出口池。",
   "type": "module",
-  "main": "src/server.js",
-  "bin": { "scoutcode-magpie": "src/server.js" },
-  "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
-    "test": "node test/smoke.mjs"
-  },
-  "engines": { "node": ">=20" },
-  "keywords": ["scoutcode", "openai", "proxy", "2api", "magpie"],
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib/",
+    "README.md",
+    "docs/PROTOCOL.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "magpie",
+    "magpie-plugin",
+    "scoutcode",
+    "provider",
+    "auth",
+    "free-models"
+  ],
   "license": "MIT",
-  "private": false
+  "author": "pingmike2",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pingmike2/scoutcode-magpie.git"
+  },
+  "homepage": "https://github.com/pingmike2/scoutcode-magpie",
+  "bugs": {
+    "url": "https://github.com/pingmike2/scoutcode-magpie/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "magpie": {
+    "name": "ScoutCode Magpie",
+    "summary": {
+      "en": "ScoutCode's free desktop models in magpie and OpenCode, no account needed; one account per egress.",
+      "zh": "让 magpie / OpenCode 用上 ScoutCode 的免费桌面模型，免账号；一个账号一个出口，多账号自动分额度。"
+    },
+    "maxConcurrency": 4
+  }
 }

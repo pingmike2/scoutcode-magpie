@@ -1,47 +1,43 @@
 # ScoutCode Magpie
 
-**ScoutCode 免费模型的 OpenAI 兼容反代。** 一个不用注册、不用 API key 的 `sk-` 兜底通道：把这台机器的 `http://127.0.0.1:8787/v1` 当成 OpenAI 端点用，请求会被转发到 [ScoutCode](https://scoutcode.dev) 的免费桌面端模型池，并自动做配额轮换与故障转移。
+**magpie / OpenCode 插件：把 [ScoutCode](https://scoutcode.dev) 的 5 个免费桌面模型接进来，免注册、免 key。**
 
-> 上游是 ScoutCode 自己开源的桌面客户端所用的公开接口（<https://github.com/gentraxyz/scoutcode>，MIT）。协议细节与复现命令见 [`docs/PROTOCOL.md`](docs/PROTOCOL.md)。
+装上之后 agent 里就多一个 provider `scoutcode`，模型写 `scoutcode/qwen3.8-27b` 即可；额度、换号、故障转移全交给 magpie。
 
-## 特性
+> 上游是 ScoutCode 自己开源桌面客户端（[gentraxyz/scoutcode](https://github.com/gentraxyz/scoutcode)，MIT）使用的公开接口。协议逆向与复现命令见 [`docs/PROTOCOL.md`](docs/PROTOCOL.md)。
 
-- **OpenAI 兼容**：`/v1/chat/completions`（含 `stream`）、`/v1/models`，流式原样透传，工具调用（`tools` / `tool_calls`）可用。
-- **免账号**：默认走 guest 档，只加一个 `x-scoutcode-desktop-guest: 1` 头，不需要注册、不需要 key。
-- **配额感知的出口池**：每个出口（一个 IP 或一个 `sk-scout-` 账号）独立计数，实时读上游 `x-scoutcode-free-*` 响应头校准；快满时自动挑最富余的出口。
-- **故障转移**：429 / 403 人机验证 / 5xx / 网络错误自动换出口重试；单出口额度耗尽立刻返回带 `Retry-After` 的 429，不打空转。
-- **代理池**：出口可以是 `http(s)://` 或 `socks5://` 代理，零依赖手写 CONNECT / SOCKS5 握手，带 Basic 与用户密码鉴权。
-- **模型别名**：客户端继续写 `gpt-4o` 也没关系，会被映射到 guest 可用的真实 preset；`auto` 会被自动展开（guest 档不接受 `auto`）。
-- **零依赖**：只用 Node 内置模块，`node src/server.js` 直接跑。
-
-## 快速开始
+## 装
 
 ```bash
-git clone https://github.com/pingmike2/scoutcode-magpie && cd scoutcode-magpie
-cp .env.example .env      # 按需改端口 / 鉴权 / 代理
-node src/server.js
+# 从本仓库装（magpie 会拉下来当插件加载，无需 npm 包）
+magpie plugin add github:pingmike2/scoutcode-magpie
+
+# 或者先把仓库 clone 下来，指目录
+git clone https://github.com/pingmike2/scoutcode-magpie
+magpie plugin add ./scoutcode-magpie
+
+magpie plugin login scoutcode     # 选 1「免账号直连（guest）」
+magpie provider test scoutcode    # ✓ chat
 ```
 
-```bash
-curl http://127.0.0.1:8787/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{"model":"qwen3.8-27b","messages":[{"role":"user","content":"你好"}]}'
-```
+图形界面里就是 **Plugins → Add a plugin**，给仓库地址（或目录），然后在 provider 那一行点登录。
 
-OpenAI SDK：
+OpenCode 也能直接吃这个插件（它就是 OpenCode v1 形状的 provider 插件），把目录放进 OpenCode 加载插件的位置即可。
 
-```python
-from openai import OpenAI
-client = OpenAI(base_url="http://127.0.0.1:8787/v1", api_key="any")
-print(client.chat.completions.create(
-    model="gpt-4o",                     # 会被映射到真实 preset
-    messages=[{"role": "user", "content": "写个快排"}],
-).choices[0].message.content)
-```
+## 它做了什么
 
-## 免费模型（guest 档实测）
+- **免账号**：guest 档只要 `x-scoutcode-desktop-guest: 1`，不用注册、不用 key。
+- **一账号一出口**：每次点「免账号直连」就多一个账号，magpie 里给每个账号挂不同代理，就是一条出口；额度按出口各算各的，`magpie quota` 一眼看全。
+- **自动换号**：429（这一分钟的额度用完）、403+人机验证、5xx 都由 magpie 自己挪到下一个账号，插件只把上游原话交回去。
+- **额度卡片**：读 `GET /v1/free`，把「分钟窗 / 当天窗」画进 magpie 的 Usage，`magpie quota` 与 `GET /v1/magpie/quotas` 同样能看到。
+- **模型表实时拉**：`GET /v1/models` 在 guest 档只回 5 个 free preset，字段（上下文、工具、视觉）照抄，拉不到就沿用 magpie 手里的静态表。
+- **版本头**：自动补 `x-scout-desktop-version`（默认 `0.3.6`）。少了这个头上游会返回一段**假 SSE**「请更新客户端」，HTTP 还是 200，很多人卡在这。
+- **relay 兜底**：5xx 或网络错误退到 `epsilon.scoutcode.dev/relay`；429/403 不退，交给 magpie 换号（同一个 IP 换 relay 没意义）。
+- **零依赖**：纯 ESM，没有 npm 依赖，magpie 自带 Bun 跑它。
 
-| preset id | 工具调用 | 视觉 | 上下文 |
+## 免费模型
+
+| preset | 工具调用 | 视觉 | 上下文 |
 | --- | --- | --- | --- |
 | `qwen3.8-27b` | ✅ | ✅ | 1M |
 | `nemotron-3-ultra` | ✅ | — | 1M |
@@ -49,58 +45,41 @@ print(client.chat.completions.create(
 | `agnes-3.0-flash` | ✅ | ✅ | 512K |
 | `minimax-m3.1-flash` | — | — | — |
 
-额度按 **IP** 计：guest `10 次/分钟、200 次/天`；用 `sk-scout-` 账号 key 则 `15 次/分钟、400 次/天`。想要更多就是加出口（换 IP 的代理，或加账号 key），Magpie 会自动分摊。
+额度按 IP 计：guest `10 次/分钟`、`200 次/天`；填 `sk-scout-` 账号 key 则 `15 次/分钟`、`400 次/天`。想要更多就是加账号（每个账号挂一条出口代理）。
 
-## 配置
-
-全部走环境变量（见 [`.env.example`](.env.example)），常用的几个：
-
-- `MAGPIE_PORT`：监听端口，默认 `8787`
-- `MAGPIE_API_KEYS`：客户端鉴权，逗号分隔；留空表示不校验
-- `MAGPIE_PROXIES`：出口代理列表，如 `socks5://user:pass@1.2.3.4:1080,http://5.6.7.8:8080`
-- `MAGPIE_SCOUT_KEYS`：ScoutCode 账号 key 列表（`sk-scout-` 开头）
-- `MAGPIE_EGRESSES`：JSON 精确配置，可给每个出口单独设 `perMinute` / `perDay`
-- `MAGPIE_MODEL_MAP`：客户端模型名 → preset 的 JSON 映射
-- `MAGPIE_MAX_ATTEMPTS`：单次请求最多试几个出口，默认 `3`
-- `MAGPIE_USE_RELAY`：是否先试官方 relay（默认 `1`，失败 5 分钟内自动回落站点）
-- `MAGPIE_STATE_FILE`：配额计数落盘路径，留空则只在内存
-
-运维接口：
-
-- `GET /health`：存活 + 模型清单 + 出口状态
-- `GET /v1/limits`：每个出口的今日剩余、本分钟剩余、冷却原因
-
-## 部署
-
-**Docker**
+## 用它
 
 ```bash
-docker compose up -d --build
+$ magpie plugin login scoutcode
+$ magpie quota
+scoutcode · 免账号（guest） · guest-tfml9d  subscription  分钟 20%  今天 15% (170 / 200 次) ↻13h52m
 ```
 
-**systemd**
+agent 那边模型写 `scoutcode/nemotron-3-ultra`。走 magpie 网关（`magpie serve`）时就是普通 OpenAI 端点：
 
 ```bash
-sudo useradd -r -s /usr/sbin/nologin magpie
-sudo cp -r . /opt/scoutcode-magpie && sudo cp .env.example /opt/scoutcode-magpie/.env
-sudo cp deploy/scoutcode-magpie.service /etc/systemd/system/
-sudo systemctl enable --now scoutcode-magpie
+curl http://127.0.0.1:3499/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{"model":"scoutcode/qwen3.8-27b","messages":[{"role":"user","content":"你好"}]}'
 ```
 
-## 测试
+实测（magpie 0.1.5888）：非流、流式、工具调用、`reasoning_content` 透传、两账号并行都通过。
 
-```bash
-npm test                    # 冒烟：models / 非流 / 流式 / 工具调用 / 鉴权
-node test/proxy-test.mjs    # HTTP CONNECT 与 SOCKS5 隧道
-node test/failover-test.mjs # 出口故障转移与额度耗尽
-```
+## 环境变量
 
-## 已知边界
+| 变量 | 作用 |
+| --- | --- |
+| `SCOUTCODE_DESKTOP_VERSION` | 冒充的桌面端版本，默认 `0.3.6` |
+| `SCOUTCODE_RELAY=0` | 关掉 relay 兜底 |
 
-- 上游速率限制按 IP，Cloudflare Worker 这类共享出口 IP 基本已被别人用满，故本项目定位是 **自己机器上的常驻服务**。
-- 偶尔会触发 `403` + `x-scoutcode-challenge`（人机验证）。Magpie 会把该出口冷却 15 分钟并换下一个；要解除验证得在浏览器里打开上游给出的 `/verify?c=...` 链接。
-- 上游返回的 `reasoning_content` 原样透传，不认识的客户端忽略即可。
+## 不装 magpie？
 
-## License
+`standalone/` 里还有一份零依赖的常驻 HTTP 反代（自己实现出口池、429 轮换、HTTP/SOCKS5 代理），协议与本插件完全一致，见 [`standalone/README.md`](standalone/README.md)。
 
-MIT，见 [LICENSE](LICENSE)。仅供学习与个人自用；上游服务的可用性、条款与额度由其运营方决定。
+## 边界
+
+- 上游按 IP 限流，云厂商共享 IP 基本已被别人用满；自带代理池或多账号才有意义。
+- 偶尔 `403` + `x-scoutcode-challenge`（人机验证）：插件不破解验证，换账号即可；要解除得在浏览器里开上游给的 `/verify?c=…`。
+- 仅供学习与个人自用，上游条款与额度由运营方决定。
+
+MIT，见 [LICENSE](LICENSE)。
