@@ -78,3 +78,14 @@ test("配额翻成 magpie 窗口", () => {
   const minute = u.windows.find((w) => w.name === "分钟")
   assert.equal(minute.used, 0)
 })
+
+test("上游元数据撒谎的模型按实测校正", () => {
+  const m = normalizeModels([
+    { id: "minimax-m3.1-flash", tools: false, vision: false },
+    { id: "nemotron-3-ultra", tools: true, vision: false, context_length: 1048576 },
+  ])
+  assert.equal(m["minimax-m3.1-flash"].tool_call, true)
+  assert.equal(m["minimax-m3.1-flash"].limit.context, 400000)
+  assert.equal(m["minimax-m3.1-flash"].modalities, undefined)
+  assert.deepEqual(m["nemotron-3-ultra"].modalities, { input: ["text", "image"] })
+})

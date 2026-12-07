@@ -37,13 +37,22 @@ OpenCode 也能直接吃这个插件（它就是 OpenCode v1 形状的 provider 
 
 ## 免费模型
 
-| preset | 工具调用 | 视觉 | 上下文 |
+五个 preset 全部在 guest 档实测过（`qwen3.8-27b`、`nemotron-3-ultra`、`nemotron-3.5-super-vl`、`agnes-3.0-flash`、`minimax-m3.1-flash`）：
+
+| preset | 工具调用 | 看图 | 上下文 |
 | --- | --- | --- | --- |
 | `qwen3.8-27b` | ✅ | ✅ | 1M |
-| `nemotron-3-ultra` | ✅ | — | 1M |
+| `nemotron-3-ultra` | ✅ | ✅ | 1M |
 | `nemotron-3.5-super-vl` | ✅ | ✅ | 1M |
 | `agnes-3.0-flash` | ✅ | ✅ | 512K |
-| `minimax-m3.1-flash` | — | — | — |
+| `minimax-m3.1-flash` | ✅ | ❌ 收图但认不出 | ≥400K（400,178 tokens 通过） |
+
+「看图」的判据是给它一张左红右蓝的 64×64 图问左右颜色：除 `minimax-m3.1-flash` 外都能答对；minimax 答成「上下分半、蓝和棕」——图能塞进去、不报错，但它确实没看见。
+
+两处上游元数据是错的，插件已按实测覆盖（`lib/models.mjs` 的 `CAPS`）：
+
+- `minimax-m3.1-flash` 标 `tools: false`，实际能正常出 `tool_calls`；它也没给 `context_length`，实测 400K tokens 通过，到 950K 时上游回 `413 Request Entity Too Large`。
+- `nemotron-3-ultra` 标 `vision: false`，实际能正确读图。
 
 额度按 IP 计：guest `10 次/分钟`、`200 次/天`；填 `sk-scout-` 账号 key 则 `15 次/分钟`、`400 次/天`。想要更多就是加账号（每个账号挂一条出口代理）。
 
