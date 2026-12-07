@@ -65,7 +65,7 @@ curl ... -d '{"model":"auto", ...}'
 #              "code":"model_not_allowed"}}
 ```
 
-guest 只能用具体的 preset id；Magpie 因此总是把 `auto` 解析成真实 preset。
+guest 只能用具体的 preset id；ScoutCode Magpie 因此总是把 `auto` 解析成真实 preset。
 
 ## 5. 额度
 
@@ -96,7 +96,7 @@ VM  192.x -> {"tier":"desktop","usedToday":3,"leftToday":197}
 VPS 192.9.147.193 -> {"usedToday":0,"leftToday":200}
 ```
 
-这正是 Magpie 做多出口轮换的依据：一个出口 = 一个 IP（或一个账号 key）。
+这正是 ScoutCode Magpie 做多出口轮换的依据：一个出口 = 一个 IP（或一个账号 key）。
 
 ## 6. relay
 
@@ -115,7 +115,7 @@ const SCOUTCODE: &str = "https://scoutcode.dev/v1";
 
 `src/api.rs:283`：上游要账号证明是人时返回 `403` + `x-scoutcode-challenge: <url>`，
 URL 形如 `https://scoutcode.dev/verify?c=...`。浏览器打开该链接通过验证后，同一 IP 的封禁解除。
-Magpie 遇到它会把该出口冷却 15 分钟并换出口，同时在日志里打印验证链接。
+ScoutCode Magpie 遇到它会把该出口冷却 15 分钟并换出口，同时在日志里打印验证链接。
 
 ## 8. 账号 key（可选，额度更大）
 
@@ -127,7 +127,7 @@ Magpie 遇到它会把该出口冷却 15 分钟并换出口，同时在日志里
 
 上游是统一路由，各 provider 能力不同。Scout 会按目标 provider 改写请求（`developer` → `system`、
 tool-call id 重写、丢弃 `logprobs` / `n` / `parallel_tool_calls` / `frequency_penalty` / `presence_penalty` 等）。
-Magpie 只做保守裁剪：`n`、`logprobs`、`top_logprobs`、`frequency_penalty`、`presence_penalty` 直接删掉，
+ScoutCode Magpie 只做保守裁剪：`n`、`logprobs`、`top_logprobs`、`frequency_penalty`、`presence_penalty` 直接删掉，
 其余原样透传。
 
 ## 10. 响应里的 `reasoning_content`

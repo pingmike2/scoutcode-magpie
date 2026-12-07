@@ -1,4 +1,4 @@
-# Magpie
+# ScoutCode Magpie
 
 **ScoutCode 免费模型的 OpenAI 兼容反代。** 一个不用注册、不用 API key 的 `sk-` 兜底通道：把这台机器的 `http://127.0.0.1:8787/v1` 当成 OpenAI 端点用，请求会被转发到 [ScoutCode](https://scoutcode.dev) 的免费桌面端模型池，并自动做配额轮换与故障转移。
 
@@ -17,7 +17,7 @@
 ## 快速开始
 
 ```bash
-git clone https://github.com/pingmike2/magpie && cd magpie
+git clone https://github.com/pingmike2/scoutcode-magpie && cd scoutcode-magpie
 cp .env.example .env      # 按需改端口 / 鉴权 / 代理
 node src/server.js
 ```
@@ -82,9 +82,9 @@ docker compose up -d --build
 
 ```bash
 sudo useradd -r -s /usr/sbin/nologin magpie
-sudo cp -r . /opt/magpie && sudo cp .env.example /opt/magpie/.env
-sudo cp deploy/magpie.service /etc/systemd/system/
-sudo systemctl enable --now magpie
+sudo cp -r . /opt/scoutcode-magpie && sudo cp .env.example /opt/scoutcode-magpie/.env
+sudo cp deploy/scoutcode-magpie.service /etc/systemd/system/
+sudo systemctl enable --now scoutcode-magpie
 ```
 
 ## 测试

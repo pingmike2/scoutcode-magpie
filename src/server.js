@@ -61,7 +61,7 @@ export function createApp(cfg = loadConfig()) {
     try {
       if (path === '/' || path === '/health') {
         return sendJson(res, 200, {
-          name: 'magpie',
+          name: 'scoutcode-magpie',
           version: VERSION,
           upstream: cfg.upstream,
           models: (await catalog.load().catch(() => catalog.cache)).models.map((m) => m.id),
@@ -88,7 +88,7 @@ export function createApp(cfg = loadConfig()) {
 
       if ((path === '/v1/chat/completions' || path === '/chat/completions') && req.method === 'POST') {
         if (!authorized(req)) {
-          return sendError(res, 401, { message: 'Magpie: 无效的 API key', type: 'invalid_request_error', code: 'invalid_api_key' });
+          return sendError(res, 401, { message: 'ScoutCode Magpie: 无效的 API key', type: 'invalid_request_error', code: 'invalid_api_key' });
         }
         const raw = await readRaw(req, cfg.maxBodyBytes);
         let payload;

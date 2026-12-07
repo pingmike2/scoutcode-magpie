@@ -1,7 +1,7 @@
 services:
   magpie:
     build: .
-    image: magpie:latest
+    image: scoutcode-magpie:latest
     restart: unless-stopped
     ports:
       - "8787:8787"
