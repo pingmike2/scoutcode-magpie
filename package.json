@@ -1,0 +1,17 @@
+{
+  "name": "magpie",
+  "version": "1.0.0",
+  "description": "OpenAI-compatible reverse proxy for ScoutCode's free desktop models (guest tier), with quota-aware egress rotation.",
+  "type": "module",
+  "main": "src/server.js",
+  "bin": { "magpie": "src/server.js" },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node test/smoke.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "keywords": ["scoutcode", "openai", "proxy", "2api", "magpie"],
+  "license": "MIT",
+  "private": false
+}

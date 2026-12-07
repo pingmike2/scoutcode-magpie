@@ -1,0 +1,19 @@
+[Unit]
+Description=Magpie — ScoutCode OpenAI-compatible proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=magpie
+WorkingDirectory=/opt/magpie
+EnvironmentFile=/opt/magpie/.env
+ExecStart=/usr/bin/node /opt/magpie/src/server.js
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

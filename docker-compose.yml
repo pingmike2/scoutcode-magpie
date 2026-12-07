@@ -1,0 +1,16 @@
+services:
+  magpie:
+    build: .
+    image: magpie:latest
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    env_file:
+      - .env
+    volumes:
+      - magpie-state:/app/state
+    environment:
+      MAGPIE_STATE_FILE: /app/state/.state.json
+
+volumes:
+  magpie-state:
